@@ -1,0 +1,42 @@
+name: Profile (Rust flame graphs)
+
+# Manual: Actions tab -> "Profile (Rust flame graphs)" -> Run workflow.
+# cargo flamegraph needs perf on Linux (on Windows it needs an Administrator shell),
+# so the Rust profiles are made here and uploaded as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: "Training rows for the generated data"
+        default: "1000000"
+
+jobs:
+  flamegraph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust_impl
+
+      - name: Install perf and cargo-flamegraph
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-tools-common linux-tools-generic linux-tools-$(uname -r) || sudo apt-get install -y linux-tools-common linux-tools-generic
+          echo -1 | sudo tee /proc/sys/kernel/perf_event_paranoid
+          cargo install flamegraph --locked
+
+      - name: Flame graphs
+        working-directory: rust_impl
+        run: |
+          for model in decision_tree logistic_regression neural_network; do
+            cargo flamegraph --release --example profile -o ../flamegraph_${model}.svg -- ${model} ${{ inputs.rows }}
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flamegraphs
+          path: flamegraph_*.svg

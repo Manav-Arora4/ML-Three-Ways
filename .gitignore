@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+rust_impl/target/
+*.pyd
+*.so
+benchmarks/*.prof
+benchmarks/run_log.txt
+data/mnist_*.csv
+data/nn_init/mnist_*
+flamegraph.svg

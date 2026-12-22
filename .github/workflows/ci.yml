@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust_impl
+
+      # maturin develop installs into the active virtualenv, so use one throughout.
+      - name: Create virtualenv
+        run: |
+          python -m venv .venv
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Prepare data
+        run: python -m common.prepare_data
+
+      - name: cargo test
+        working-directory: rust_impl
+        run: cargo test --release
+
+      - name: Build Python bindings (maturin)
+        run: |
+          maturin develop --release -m rust_impl/Cargo.toml
+          python -c "import ml_rust; print(ml_rust.hello())"
+
+      - name: pytest (NumPy, sklearn and Rust)
+        run: pytest -v

@@ -1,0 +1,84 @@
+//! Binary logistic regression: sigmoid + log loss, full-batch gradient descent.
+use ndarray::{Array1, ArrayView1, ArrayView2};
+
+use crate::linear_regression::{fused_pass, mat_vec};
+
+const EPS: f64 = 1e-15;
+
+pub fn sigmoid(z: f64) -> f64 {
+    if z >= 0.0 {
+        1.0 / (1.0 + (-z).exp())
+    } else {
+        let e = z.exp();
+        e / (1.0 + e)
+    }
+}
+
+pub struct LogisticRegression {
+    pub learning_rate: f64,
+    pub epochs: usize,
+    pub weights: Array1<f64>,
+    pub bias: f64,
+    pub loss_curve: Vec<f64>,
+}
+
+impl LogisticRegression {
+    pub fn new(learning_rate: f64, epochs: usize) -> Self {
+        Self { learning_rate, epochs, weights: Array1::zeros(0), bias: 0.0, loss_curve: Vec::new() }
+    }
+
+    pub fn fit(&mut self, x: ArrayView2<f64>, y: ArrayView1<f64>) {
+        let n = x.nrows() as f64;
+        self.weights = Array1::zeros(x.ncols());
+        self.bias = 0.0;
+        self.loss_curve.clear();
+        for _ in 0..self.epochs {
+            let (g, gb, loss_sum) = fused_pass(
+                x,
+                y,
+                &self.weights,
+                self.bias,
+                |z, t| {
+                    let s = sigmoid(z); // one exp per row, shared by error and loss
+                    let p = s.clamp(EPS, 1.0 - EPS);
+                    (s - t, -(t * p.ln() + (1.0 - t) * (1.0 - p).ln()))
+                },
+            );
+            self.loss_curve.push(loss_sum / n);
+            let grad_w = g / n;
+            let grad_b = gb / n;
+            self.weights.scaled_add(-self.learning_rate, &grad_w);
+            self.bias -= self.learning_rate * grad_b;
+        }
+    }
+
+    pub fn predict_proba(&self, x: ArrayView2<f64>) -> Array1<f64> {
+        (mat_vec(x, &self.weights) + self.bias).mapv(sigmoid)
+    }
+
+    pub fn predict(&self, x: ArrayView2<f64>) -> Array1<f64> {
+        self.predict_proba(x).mapv(|p| if p >= 0.5 { 1.0 } else { 0.0 })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ndarray::array;
+
+    #[test]
+    fn sigmoid_is_stable() {
+        assert_eq!(sigmoid(0.0), 0.5);
+        assert!(sigmoid(1000.0) <= 1.0 && sigmoid(-1000.0) >= 0.0);
+    }
+
+    #[test]
+    fn separates_two_groups() {
+        let x = array![[-2.0, -1.0], [-1.5, -2.0], [-1.0, -1.0], [1.0, 1.5], [2.0, 1.0], [1.5, 2.0]];
+        let y = array![0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let mut m = LogisticRegression::new(0.5, 500);
+        m.fit(x.view(), y.view());
+        assert_eq!(m.predict(x.view()), y);
+        assert!(m.loss_curve.first().unwrap() > m.loss_curve.last().unwrap());
+    }
+}

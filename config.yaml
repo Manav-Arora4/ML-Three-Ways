@@ -1,0 +1,75 @@
+# Single source of truth for all three implementations (NumPy, scikit-learn, Rust).
+# Re-run `python -m common.prepare_data` after changing anything under `datasets`
+# or `neural_network.hidden_layers` (the saved start weights depend on them).
+
+seed: 42
+test_size: 0.2
+data_dir: data
+
+datasets:
+  housing: {}                 # California Housing (regression), standardized
+  breast_cancer: {}           # binary classification, standardized
+  iris: {}                    # 3-class classification, standardized
+  blobs:                      # generated clusters for K-Means
+    n_samples: 3000
+    n_features: 2
+    centers: 4
+    cluster_std: 1.0
+  digits:                     # 8x8 digits, stored as raw ints 0..16
+    scale: 16
+  mnist:                      # 28x28 digits, stored as raw ints 0..255 (big download)
+    scale: 255
+    enabled: false
+    epochs: 5                 # benchmark only; 60k rows x 30 epochs x 3 versions is slow
+    repeats: 3
+
+linear_regression:
+  dataset: housing
+  learning_rate: 0.1
+  epochs: 1000
+
+logistic_regression:
+  dataset: breast_cancer
+  learning_rate: 0.1
+  epochs: 1000
+
+kmeans:
+  dataset: blobs
+  n_clusters: 4
+  max_iter: 300
+  tol: 1.0e-4                 # relative to mean feature variance, like sklearn
+
+decision_tree:
+  datasets: [breast_cancer, iris]
+  max_depth: 5
+  min_samples_split: 2
+
+neural_network:
+  dataset: digits
+  hidden_layers: [64]
+  learning_rate: 0.1
+  epochs: 30
+  batch_size: 32
+
+# sklearn's SGDRegressor / SGDClassifier update once per sample, so they need far
+# fewer passes than full-batch gradient descent.
+sgd:
+  epochs: 20
+  regressor_learning_rate: 0.0001   # housing has |z| > 100 outliers; 1e-3 diverges per-sample
+  classifier_learning_rate: 0.001
+
+benchmark:
+  repeats: 5
+  warmup: 1
+  rust_threads: [1, 0]        # 0 = all cores
+
+scaling:
+  sizes: [1000, 10000, 100000, 1000000]
+  n_features: 20
+  repeats: 3
+  max_seconds: 60             # skip bigger sizes once one run takes longer than this
+  linear_epochs: 100
+  logistic_epochs: 100
+  nn_epochs: 2
+  nn_batch_size: 256
+  nn_hidden_layers: [64]

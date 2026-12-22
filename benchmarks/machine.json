@@ -1,0 +1,15 @@
+{
+ "platform": "Windows-11-10.0.26300-SP0",
+ "processor": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+ "logical_cpus": 16,
+ "physical_cpus": 8,
+ "ram_gb": 15.3,
+ "python": "3.14.7",
+ "numpy": "2.5.5",
+ "sklearn": "1.9.1",
+ "rust_bindings": true,
+ "power": {
+  "on_battery": false,
+  "power_plan": "Balanced"
+ }
+}
