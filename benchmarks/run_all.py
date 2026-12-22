@@ -158,24 +158,39 @@ def run_mnist(cfg, writer):
     (OUT / "loss_curves_mnist.json").write_text(json.dumps(curves, indent=1))
 
 
+def sweep_learning_rate(cfg, batch_size):
+    """Linear scaling rule: lr grows with the batch, up to a cap."""
+    base = cfg["neural_network"]["learning_rate"]
+    ref = cfg["neural_network"]["batch_size"]
+    return min(base * batch_size / ref, cfg["datasets"]["mnist"]["max_learning_rate"])
+
+
 def run_batch_sweep(cfg, writer):
     """Bigger batches give each thread more work per step, at the cost of fewer updates
-    per epoch (so accuracy after a fixed number of epochs can drop)."""
+    per epoch, so accuracy after a fixed number of epochs drops. Each batch size runs with
+    the base learning rate ("fixed") and a learning rate scaled with the batch ("scaled").
+    The learning rate doesn't change the work, so only the scaled runs are timed on every
+    version; the fixed runs use NumPy alone, for their accuracy."""
     if not (ROOT / cfg["data_dir"] / "mnist_train.csv").exists():
         return
     m = cfg["datasets"]["mnist"]
     X_tr, y_tr, X_te, y_te = load_dataset("mnist")
+    nn_runs = [r for r in version_runs("neural_network") if r[0] != "sklearn"]
     for bs in m["batch_sizes"]:
-        overrides = {"neural_network": {"epochs": m["epochs"], "batch_size": bs}}
-        for version, threads in [r for r in version_runs("neural_network") if r[0] != "sklearn"]:
-            tr, pr, metric, _ = time_model("neural_network", version, "mnist", threads, X_tr, y_tr,
-                                           X_te, y_te, m["repeats"], 0, overrides)
-            writer.writerow(dict(experiment="batch_sweep", model="neural_network", dataset=f"mnist_bs{bs}",
-                                 version=version, threads=threads_label(threads), n_rows=bs,
-                                 train_s=f"{tr:.6f}", predict_ms=f"{pr:.4f}", metric=f"{metric:.6f}",
-                                 tracemalloc_mb="", peak_rss_mb=""))
-            print(f"  batch={bs:<4d} {version:12s} t={threads_label(threads)!s:3s} "
-                  f"train={tr:.4f}s acc={metric:.4f}", flush=True)
+        for lr_mode, lr in [("fixed", cfg["neural_network"]["learning_rate"]),
+                            ("scaled", sweep_learning_rate(cfg, bs))]:
+            overrides = {"neural_network": {"epochs": m["epochs"], "batch_size": bs, "learning_rate": lr}}
+            runs = nn_runs if lr_mode == "scaled" else [("numpy", None)]
+            for version, threads in runs:
+                tr, pr, metric, _ = time_model("neural_network", version, "mnist", threads, X_tr, y_tr,
+                                               X_te, y_te, m["repeats"], 0, overrides)
+                writer.writerow(dict(experiment=f"batch_sweep_{lr_mode}_lr", model="neural_network",
+                                     dataset=f"mnist_bs{bs}_lr{lr:g}", version=version,
+                                     threads=threads_label(threads), n_rows=bs, train_s=f"{tr:.6f}",
+                                     predict_ms=f"{pr:.4f}", metric=f"{metric:.6f}",
+                                     tracemalloc_mb="", peak_rss_mb=""))
+                print(f"  batch={bs:<4d} lr={lr:<5g} {version:12s} t={threads_label(threads)!s:3s} "
+                      f"train={tr:.4f}s acc={metric:.4f}", flush=True)
 
 
 def scaling_data(kind, n, cfg):

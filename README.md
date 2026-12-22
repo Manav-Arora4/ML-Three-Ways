@@ -90,34 +90,40 @@ to ~30%, so compare the ratios, not the exact seconds.
 
 | Model | Dataset | Version | Metric | Train (s) | Predict (ms) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| linear_regression | housing | numpy | RMSE 0.7456 | 0.0992 | 0.048 | 0.15 |
-| | | sklearn | RMSE 0.7456 | 0.0043 | 0.295 | 3.81 |
-| | | sklearn_sgd | RMSE 0.7457 | 0.0149 | 0.372 | 1.46 |
-| | | rust (1 core) | RMSE 0.7456 | 0.0870* | 0.097 | 0.31 |
-| logistic_regression | breast_cancer | numpy | acc 0.9737 | 0.0571 | 0.028 | 0.08 |
-| | | sklearn (lbfgs) | acc 0.9211 | 0.0109 | 0.188 | 0.65 |
-| | | sklearn_sgd | acc 0.9649 | 0.0019 | 0.177 | 0.37 |
-| | | rust (1 core) | acc 0.9737 | 0.0217 | 0.021 | 0.19 |
-| kmeans | blobs | numpy | inertia 4727.21 | 0.0011 | 0.049 | 0.45 |
-| | | sklearn | inertia 4727.21 | 0.0027 | 0.871 | 1.29 |
-| | | rust (1 core) | inertia 4727.21 | 0.0006 | 0.237 | 0.32 |
-| decision_tree | breast_cancer | numpy | acc 0.9211 | 0.0098 | 0.075 | 0.52 |
-| | | sklearn | acc 0.9211 | 0.0046 | 0.144 | 0.45 |
+| linear_regression | housing | numpy | RMSE 0.7456 | 0.0898 | 0.061 | 0.16 |
+| | | sklearn | RMSE 0.7456 | 0.0031 | 0.196 | 3.86 |
+| | | sklearn_sgd | RMSE 0.7457 | 0.0100 | 0.195 | 1.52 |
+| | | rust (1 core) | RMSE 0.7456 | 0.0871 | 0.193 | 0.46 |
+| | | rust (16 threads) | RMSE 0.7456 | 0.0657 | 0.097 | 0.81 |
+| logistic_regression | breast_cancer | numpy | acc 0.9737 | 0.0257 | 0.027 | 0.11 |
+| | | sklearn (lbfgs) | acc 0.9211 | 0.0108 | 0.182 | 0.62 |
+| | | sklearn_sgd | acc 0.9649 | 0.0020 | 0.182 | 0.39 |
+| | | rust (1 core) | acc 0.9737 | 0.0166 | 0.041 | 0.22 |
+| kmeans | blobs | numpy | inertia 4727.21 | 0.0011 | 0.051 | 0.42 |
+| | | sklearn | inertia 4727.21 | 0.0025 | 0.876 | 1.14 |
+| | | rust (1 core) | inertia 4727.21 | 0.0007 | 0.245 | 0.31 |
+| decision_tree | breast_cancer | numpy | acc 0.9211 | 0.0097 | 0.071 | 0.56 |
+| | | sklearn | acc 0.9211 | 0.0052 | 0.173 | 0.53 |
 | | | rust (1 core) | acc 0.9211 | 0.0015 | 0.019 | 0.29 |
-| decision_tree | iris | numpy | acc 0.9333 | 0.0009 | 0.064 | 0.10 |
-| | | sklearn | acc 0.9333 | 0.0010 | 0.123 | 0.41 |
-| | | rust (1 core) | acc 0.9333 | 0.0005 | 0.013 | 0.20 |
-| neural_network | digits | numpy | acc 0.9694 | 0.0807 | 0.265 | 0.93 |
-| | | sklearn | acc 0.9694 | 0.1495 | 0.588 | 1.39 |
-| | | rust (1 core) | acc 0.9694 | 0.0343 | 0.467 | 0.44 |
-| | | rust (16 threads) | acc 0.9694 | 0.0533 | 1.028 | 1.98 |
-| neural_network | **MNIST** (60k, 5 epochs) | numpy | acc 0.9709 | 3.252 | 13.1 | — |
-| | | sklearn | acc 0.9709 | 5.745 | 20.9 | — |
-| | | rust (1 core) | acc 0.9709 | 1.812 | 27.8 | — |
-| | | rust (16 threads) | acc 0.9709 | 2.093 | 7.3 | — |
+| decision_tree | iris | numpy | acc 0.9333 | 0.0009 | 0.063 | 0.11 |
+| | | sklearn | acc 0.9333 | 0.0010 | 0.133 | 0.38 |
+| | | rust (1 core) | acc 0.9333 | 0.0006 | 0.016 | 0.15 |
+| neural_network | digits | numpy | acc 0.9694 | 0.0802 | 0.291 | 0.92 |
+| | | sklearn | acc 0.9694 | 0.1403 | 0.585 | 1.22 |
+| | | rust (1 core) | acc 0.9694 | 0.0343 | 0.473 | 0.42 |
+| | | rust (16 threads) | acc 0.9694 | 0.0527 | 0.986 | 2.17 |
+| neural_network | **MNIST** (60k, 5 epochs) | numpy | acc 0.9709 | 2.743 | 12.4 | — |
+| | | sklearn | acc 0.9709 | 5.367 | 18.9 | — |
+| | | rust (1 core) | acc 0.9709 | 1.849 | 31.9 | — |
+| | | rust (16 threads) | acc 0.9709 | 2.123 | 7.6 | — |
 
-\* Re-measured. This run recorded 0.1257 s, a one-off spike: four alternating re-runs of
-PyO3 vs pure Rust gave 86–88 ms vs 82–88 ms. results.csv keeps the raw value.
+Every model runs on 16 threads too; results.csv has all of them. The table shows the 16-thread
+rows only where they say something. On these small datasets 16 threads are never faster than
+1, except linear regression (16,512 rows, enough for a few 4,096-row chunks).
+
+The benchmarks train linear and logistic regression with `track_loss: false`
+(config.yaml): they don't record a loss curve, and neither does sklearn. Logistic regression
+gets 2.2× faster in NumPy (57 → 26 ms) because the loss was a whole second pass over X.
 
 Peak RSS is the growth in process memory during one fit + predict, measured in a fresh
 subprocess, so it covers Rust's allocations too. `tracemalloc` numbers for the Python
@@ -127,27 +133,32 @@ versions are in results.csv.
 
 | Model | numpy | sklearn | rust 1 core | rust 16 threads |
 |---|---|---|---|---|
-| linear regression (100 epochs) | 1.42 | **0.34** (closed form) | 1.64 | 1.56 |
-| logistic regression (100 epochs) | 10.39 | **0.88** (lbfgs) | 4.78 | 4.88 |
-| K-Means | 1.40 | 0.27 | 0.44 | **0.11** |
-| decision tree (depth 5) | 13.06 | 17.13 | 5.99 | **1.20** |
-| neural network (2 epochs) | 1.07 | 1.95 | 1.15 | **0.32** |
+| linear regression (100 epochs) | 1.43 | 0.32 (closed form) | 1.27 | **0.32** |
+| logistic regression (100 epochs) | 4.04 | 0.76 (lbfgs) | 3.34 | **0.33** |
+| K-Means | 1.42 | 0.28 | 0.45 | **0.10** |
+| decision tree (depth 5) | 13.23 | 16.87 | 4.67 | **1.15** |
+| neural network (2 epochs) | 1.13 | 2.01 | 1.12 | **0.35** |
 
-K-Means, the tree and the neural network have multi-core code. Linear and logistic
-regression give the same time on 1 and 16 threads.
+Every Rust model now has a 1-core / all-cores switch. On 16 threads Rust is the fastest
+version for all five models, even against sklearn's smarter methods for linear and logistic
+regression (100 plain gradient steps vs a closed-form solve and lbfgs).
 
 ### MNIST: batch size vs cores (neural network, 5 epochs)
 
-| Batch | numpy | rust 1 core | rust 16 threads | 16 vs 1 core | Accuracy |
-|---|---|---|---|---|---|
-| 32 | 2.81 s | **1.84 s** | 2.09 s | 0.9× | 0.9709 |
-| 128 | **1.15 s** | 1.53 s | 1.18 s | 1.3× | 0.9509 |
-| 512 | 0.60 s | 1.50 s | **0.52 s** | 2.9× | 0.9228 |
+| Batch | Learning rate | numpy | rust 1 core | rust 16 threads | 16 vs 1 core | Accuracy (lr fixed at 0.1 → scaled) |
+|---|---|---|---|---|---|---|
+| 32 | 0.1 | 2.74 s | **1.93 s** | 2.07 s | 0.9× | 0.9709 |
+| 128 | 0.4 | 1.23 s | 1.56 s | **0.82 s** | 1.9× | 0.9509 → **0.9693** |
+| 512 | 0.6 | 0.58 s | 1.51 s | **0.42 s** | 3.6× | 0.9228 → **0.9529** |
 
-All versions get the same accuracy at each batch size, so only one column is shown. With
-bigger batches the 16 threads finally have enough work per step, but over the same 5 epochs
-there are fewer weight updates, so accuracy drops. At big batches NumPy catches up with Rust,
-because the work becomes large matrix multiplies that NumPy hands to a multithreaded BLAS.
+Bigger batches give the 16 threads enough work per step, but over the same 5 epochs there
+are fewer weight updates (9,375 at batch 32, 586 at batch 512), so with a fixed learning
+rate accuracy drops. Scaling the learning rate with the batch (0.1 × batch / 32, the
+"linear scaling rule") wins most of it back: batch 128 is back to 96.9%. At batch 512 the
+rule asks for 1.6, which diverges (22% accuracy), so it's capped at 0.6 (I tried 0.6–1.2;
+none beat ~95.4%). All versions get the same accuracy at each setting. At big batches NumPy
+catches up with Rust on 1 core, because the work becomes large matrix multiplies that NumPy
+hands to a multithreaded BLAS.
 
 ![Batch sweep](plots/nn_batch_sweep.png)
 
@@ -155,13 +166,11 @@ because the work becomes large matrix multiplies that NumPy hands to a multithre
 
 | Model | Through PyO3 (ms) | Pure Rust (ms) | Difference |
 |---|---|---|---|
-| linear_regression (housing)* | 86–88 | 82–88 | ~+4 ms |
-| logistic_regression (breast_cancer) | 21.74 | 21.64 | +0.10 ms |
-| kmeans (blobs) | 0.64 | 0.27 | +0.38 ms |
-| decision_tree (breast_cancer) | 1.54 | 1.19 | +0.35 ms |
-| neural_network (digits) | 34.27 | 33.42 | +0.85 ms |
-
-\* From four alternating re-runs (see above).
+| linear_regression (housing) | 87.05 | 87.23 | −0.17 ms |
+| logistic_regression (breast_cancer) | 16.58 | 16.38 | +0.20 ms |
+| kmeans (blobs) | 0.65 | 0.33 | +0.32 ms |
+| decision_tree (breast_cancer) | 1.54 | 1.25 | +0.29 ms |
+| neural_network (digits) | 34.30 | 33.36 | +0.95 ms |
 
 The overhead is a few milliseconds at most, within run-to-run noise. Each pure-Rust run
 happens right after the same model's PyO3 runs (see *What I learned*).
@@ -170,11 +179,11 @@ happens right after the same model's PyO3 runs (see *What I learned*).
 
 | Benchmark | Time |
 |---|---|
-| linear regression, 100 epochs | 14.1 ms |
-| logistic regression, 100 epochs | 45.3 ms |
-| decision tree, depth 5, 1 thread / all threads | 18.9 ms / 9.7 ms |
-| K-Means, 1 thread / all threads | 36.4 ms / 14.8 ms |
-| neural network 1 epoch, 1 thread / all threads | 6.0 ms / 3.1 ms |
+| linear regression, 100 epochs | 12.7 ms |
+| logistic regression, 100 epochs, with / without loss | 44.6 ms / 31.7 ms |
+| decision tree, depth 5, 1 thread / all threads | 19.9 ms / 10.0 ms |
+| K-Means, 1 thread / all threads | 44.4 ms / 16.2 ms |
+| neural network 1 epoch, 1 thread / all threads | 6.3 ms / 2.6 ms |
 
 Run with `cd rust_impl && cargo bench`. The HTML reports go to `rust_impl/target/criterion/`.
 
@@ -183,18 +192,24 @@ Run with `cd rust_impl && cargo bench`. The HTML reports go to `rust_impl/target
 * **NumPy decision tree** (cProfile): `argsort` used to be 40% of fit, because every node
   re-sorted every feature. Now each feature is sorted once at the root, and every node keeps
   per-feature sorted row lists that a split partitions in order. Together with a cheaper Gini
-  formula, the tree is **2× faster at 1M rows (26.6 → 13.1 s), and now faster than sklearn's.**
+  formula, the tree is **2× faster at 1M rows (26.6 → 13.2 s), and now faster than sklearn's.**
   It still builds the same trees; tests compare it with sklearn and Rust.
 * **Rust** (`cargo flamegraph` on Linux, 1M rows, from the
   [Profile workflow](.github/workflows/profile.yml); SVGs in
   [benchmarks/flamegraphs/](benchmarks/flamegraphs/), open them in a browser):
   * *Logistic regression*: 73% of `fit` is the per-row loss/gradient closure, mostly `ln`
     (37%) and `exp` (16%). With 0/1 labels one of the two log terms is always multiplied by
-    zero, so it's now skipped: **~7% faster**.
+    zero, so it's now skipped: **~7% faster**. Skipping the loss altogether when no loss
+    curve is wanted (`track_loss`) saves another 30%. The weights are bit-identical either way.
+  * *Linear and logistic regression on several threads*: the fused pass now runs over
+    fixed 4,096-row chunks in parallel, and the chunk sums are added in chunk order. That gives
+    4× (linear) and 10× (logistic) at 1M rows on 16 threads, with bit-identical weights on any
+    thread count. Logistic gains more because its per-row work (`exp`) is heavier, so it
+    isn't held back by memory bandwidth.
   * *Decision tree*: the per-node sort was only 15% of `fit`. The rest was gathering one
     feature's values for a node's rows plus the Gini sweep. A feature-major copy of X gave
     ~8%. Sorting once at the root (as in NumPy) gave **1.36×** on 1 thread. Scoring the
-    features in parallel with rayon gives another **5×** on 16 threads (5.99 → 1.20 s). The
+    features in parallel with rayon gives another **4×** on 16 threads (4.67 → 1.15 s). The
     tree is identical on any thread count: features are scored in parallel, but compared in
     feature order.
   * *Neural network*: matrix multiplies are 40%, the forward pass 24%, and the ReLU mask in
@@ -222,29 +237,31 @@ Run with `cd rust_impl && cargo bench`. The HTML reports go to `rust_impl/target
   linear regression was **7× slower than NumPy** at 1M rows. `x.t().dot(&err)` makes ndarray
   walk the matrix column by column. Rewriting it as one fused pass over contiguous rows
   (prediction + gradient together) brought it level with NumPy.
-* **The algorithm beats the language.** Sorting once instead of at every node made even the
-  *NumPy* tree faster than sklearn's at 1M rows (13.1 vs 17.1 s). sklearn wins wherever it
-  uses a smarter method: a closed-form solution for linear regression, lbfgs instead of 100
-  fixed gradient steps for logistic regression.
-* **Where everyone runs the same algorithm, Rust + cores win.** At 1M rows the Rust tree on
-  16 threads is 14× faster than sklearn's, and the neural network 6× faster.
-* **Multi-core only pays off for big work.** At 1M rows rayon makes K-Means 4×, the NN 3.6×
-  and the tree 5× faster. With batches of 32, 16 threads are *slower* than 1 on both digits
-  and MNIST, because splitting each tiny batch costs more than it saves. They only start to
-  pay off on MNIST at batch 128, and by then the bigger batches cost accuracy.
+* **The algorithm beats the language, until you add cores.** Sorting once instead of at
+  every node made even the *NumPy* tree faster than sklearn's at 1M rows (13.2 vs 16.9 s).
+  On one core sklearn still wins wherever it uses a smarter method (a closed-form solve for
+  linear regression, lbfgs instead of 100 fixed gradient steps). On 16 threads plain
+  gradient descent in Rust ties the closed form (0.32 s) and beats lbfgs (0.33 vs 0.76 s).
+* **Don't compute what nobody reads.** Recording the training loss doubled the cost of
+  NumPy logistic regression. It's now optional, and off for timing.
+* **Multi-core only pays off for big work.** At 1M rows rayon makes K-Means 4.5×, the NN
+  3.2×, the tree 4× and logistic regression 10× faster. With batches of 32, 16 threads are
+  *slower* than 1 on both digits and MNIST, because splitting each tiny batch costs more than
+  it saves. Bigger batches fix that (3.6× at batch 512), but over a fixed number of epochs they
+  cost accuracy. Scaling the learning rate with the batch wins most of it back, up to the
+  point where training diverges.
 * **Calling Rust from Python is cheap:** a few milliseconds at most per fit.
 * **Benchmarks drift on a laptop.** An earlier run made PyO3 look 1.5–2× slower than pure
   Rust. Re-running showed *every* version had been slow in that part of the run (NumPy
   and sklearn too): the laptop had clocked down, and the pure-Rust timings were taken
   minutes later. Only measurements taken right next to each other can be compared.
   `run_all.py` now runs each pure-Rust benchmark straight after the matching PyO3 runs and
-  records the power state. Even then a single spike can slip through (the linear regression
-  footnote above), so surprising numbers get re-measured before they're believed. A second
+  records the power state. Even then a one-off spike can slip through, so surprising numbers
+  get re-measured before they're believed. A second
   bug turned up along the way: the harness was reading the K-Means and NN start points from
   CSV *inside* the timed `fit`.
 
 ## Next steps
 
-* Skip the loss calculation when the loss curve isn't needed (it's most of logistic regression's time).
-* Run Rust linear/logistic regression's single pass over the data on several threads.
-* Raise the learning rate together with the batch size, so big MNIST batches don't lose accuracy.
+* Learning-rate warm-up for big batches, so batch 512 can use a higher learning rate without diverging.
+* Rust K-Means and the NN: pick 1 or all cores automatically from the data size, so small jobs never get slower.

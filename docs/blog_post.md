@@ -44,17 +44,21 @@ faster.
 The lesson: in "fast" languages, *how you touch memory* matters more than the language.
 And the algorithm matters more than either. My trees re-sorted every feature at every node.
 Sorting once at the root and keeping each node's rows in sorted order made the *NumPy* tree
-2× faster, enough to beat scikit-learn's at a million rows (13.1 s vs 17.1 s).
+2× faster, enough to beat scikit-learn's at a million rows (13.2 s vs 16.9 s). And
+recording the training loss every epoch, which only a loss-curve plot needs, was doubling the
+cost of my NumPy logistic regression. Now it's optional.
 
 ## 3. More cores made things slower — until the work was big enough
 
-The Rust K-Means, decision tree and neural network can run on one core or all sixteen. At
-a million rows, sixteen threads made K-Means **4×**, the tree **5×** and the network
-**3.6×** faster. But on the small digits dataset (1,400 images, batches of 32), sixteen
+Every Rust model can run on one core or all sixteen. At a million rows, sixteen threads
+made K-Means **4.5×**, the tree **4×**, the network **3.2×** and logistic regression **10×**
+faster. But on the small digits dataset (1,400 images, batches of 32), sixteen
 threads were *slower* than one: splitting a 32-row batch across threads costs more than the
 arithmetic it saves. MNIST (60,000 images) was the same at batch 32. Raising the batch size
-fixed the speed (at batch 512, sixteen threads were 2.9× faster than one) but cost accuracy:
+fixed the speed (at batch 512, sixteen threads were 3.6× faster than one) but cost accuracy:
 over the same five epochs there are fewer weight updates, so accuracy fell from 97.1% to 92.3%.
+Scaling the learning rate with the batch size won most of it back (95.3% at batch 512, 96.9%
+at batch 128), until the learning rate got so big that training diverged.
 
 Parallelism has a fixed cost per task. It only pays when each task is big, and making the
 tasks bigger can change the result.
@@ -78,15 +82,16 @@ state.
 
 | Model | NumPy | scikit-learn | Rust, 1 core | Rust, 16 threads |
 |---|---|---|---|---|
-| Linear regression | 1.42 s | **0.34 s** | 1.64 s | 1.56 s |
-| Logistic regression | 10.39 s | **0.88 s** | 4.78 s | 4.88 s |
-| K-Means | 1.40 s | 0.27 s | 0.44 s | **0.11 s** |
-| Decision tree | 13.06 s | 17.13 s | 5.99 s | **1.20 s** |
-| Neural network | 1.07 s | 1.95 s | 1.15 s | **0.32 s** |
+| Linear regression | 1.43 s | 0.32 s | 1.27 s | **0.32 s** |
+| Logistic regression | 4.04 s | 0.76 s | 3.34 s | **0.33 s** |
+| K-Means | 1.42 s | 0.28 s | 0.45 s | **0.10 s** |
+| Decision tree | 13.23 s | 16.87 s | 4.67 s | **1.15 s** |
+| Neural network | 1.13 s | 2.01 s | 1.12 s | **0.35 s** |
 
-Where scikit-learn wins, it's using a smarter *algorithm* — a closed-form solution for linear
-regression, a quasi-Newton optimiser for logistic regression. Where everyone runs the same
-algorithm (trees, neural networks), Rust wins. Language speed matters less than picking the
+On one core, scikit-learn wins wherever it uses a smarter *algorithm*: a closed-form
+solution for linear regression, a quasi-Newton optimiser for logistic regression. Give plain
+gradient descent sixteen cores and it catches up: it ties the closed form and beats the
+optimiser 2.3×. Where everyone runs the same algorithm (trees, neural networks), Rust wins. Language speed matters less than picking the
 right method, and after that, less than memory access patterns.
 
 All the code, data preparation, tests and benchmark scripts are on GitHub:

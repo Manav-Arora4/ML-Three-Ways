@@ -15,9 +15,10 @@ def sigmoid(z):
 
 
 class LogisticRegression:
-    def __init__(self, learning_rate=0.1, epochs=1000):
+    def __init__(self, learning_rate=0.1, epochs=1000, track_loss=True):
         self.learning_rate = learning_rate
         self.epochs = epochs
+        self.track_loss = track_loss  # the loss is a second full pass; only loss curves need it
 
     @staticmethod
     def loss(X, y, w, b):
@@ -35,7 +36,8 @@ class LogisticRegression:
         self.loss_curve_ = []
         for _ in range(self.epochs):
             gw, gb = self.gradient(X, y, self.weights, self.bias)
-            self.loss_curve_.append(self.loss(X, y, self.weights, self.bias))
+            if self.track_loss:
+                self.loss_curve_.append(self.loss(X, y, self.weights, self.bias))
             self.weights -= self.learning_rate * gw
             self.bias -= self.learning_rate * gb
         return self

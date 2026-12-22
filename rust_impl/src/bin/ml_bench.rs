@@ -73,9 +73,10 @@ fn main() -> Result<(), String> {
         let ds_name = cfg.string(&["linear_regression", "dataset"]);
         let d: Dataset = load_dataset(&cfg, &ds_name)?;
         let (lr, ep) = (cfg.f64(&["linear_regression", "learning_rate"]), cfg.usize(&["linear_regression", "epochs"]));
+        let track = cfg.bool_or(&["linear_regression", "track_loss"], true);
         let r = time_it(
             repeats,
-            || linear_regression::LinearRegression::new(lr, ep),
+            || linear_regression::LinearRegression::new(lr, ep).with_threads(threads).track_loss(track),
             |m| m.fit(d.x_train.view(), d.y_train.view()),
             |m| rmse(&m.predict(d.x_test.view()), d.y_test.view()),
         );
@@ -85,9 +86,10 @@ fn main() -> Result<(), String> {
         let ds_name = cfg.string(&["logistic_regression", "dataset"]);
         let d = load_dataset(&cfg, &ds_name)?;
         let (lr, ep) = (cfg.f64(&["logistic_regression", "learning_rate"]), cfg.usize(&["logistic_regression", "epochs"]));
+        let track = cfg.bool_or(&["logistic_regression", "track_loss"], true);
         let r = time_it(
             repeats,
-            || logistic_regression::LogisticRegression::new(lr, ep),
+            || logistic_regression::LogisticRegression::new(lr, ep).with_threads(threads).track_loss(track),
             |m| m.fit(d.x_train.view(), d.y_train.view()),
             |m| accuracy(&m.predict(d.x_test.view()), d.y_test.view()),
         );

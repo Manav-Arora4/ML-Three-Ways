@@ -99,9 +99,7 @@ def main():
         fig.savefig(PLOTS / "scaling.png", dpi=130)
 
     # 4. Rust 1 core vs all cores (largest scaling size each model reached with both)
-    # Only K-Means, the tree and the NN have a 1-core / all-cores switch.
-    rust = df[(df["version"] == "rust") & (df["experiment"] == "scaling")
-              & df["model"].isin(["kmeans", "decision_tree", "neural_network"])]
+    rust = df[(df["version"] == "rust") & (df["experiment"] == "scaling")]
     if not rust.empty:
         rows = []
         for m, g in rust.groupby("model"):
@@ -128,7 +126,8 @@ def main():
             fig.savefig(PLOTS / "rust_cores.png", dpi=130)
 
     # 4b. MNIST batch-size sweep: when do 16 threads beat 1?
-    bsw = df[df["experiment"] == "batch_sweep"]
+    bsw = df[df["experiment"] == "batch_sweep_scaled_lr"]
+    fixed = df[df["experiment"] == "batch_sweep_fixed_lr"]
     if not bsw.empty:
         sizes = sorted(bsw["n_rows"].astype(int).unique())
         labels = [v for v in ["numpy", "rust (1 core)", "rust (all cores)"] if v in set(bsw["label"])]
@@ -138,8 +137,13 @@ def main():
             sub = bsw[bsw["label"] == v].set_index(bsw[bsw["label"] == v]["n_rows"].astype(int))
             vals = [float(sub["train_s"].get(b, np.nan)) for b in sizes]
             ax.bar(np.arange(len(sizes)) + i * width - 0.4 + width / 2, vals, width, label=v, color=COLORS[v])
-        acc = bsw[bsw["label"] == labels[0]].set_index(bsw[bsw["label"] == labels[0]]["n_rows"].astype(int))["metric"]
-        ax.set_xticks(np.arange(len(sizes)), [f"batch {b}\n(acc {float(acc.get(b)):.3f})" for b in sizes], fontsize=8)
+        def acc_by_batch(d):
+            d = d[d["label"] == "numpy"]
+            return dict(zip(d["n_rows"].astype(int), d["metric"].astype(float)))
+        acc, acc_fixed = acc_by_batch(bsw), acc_by_batch(fixed)
+        ticks = [f"batch {b}\nacc {acc_fixed.get(b, np.nan):.3f} -> {acc.get(b, np.nan):.3f}" for b in sizes]
+        ax.set_xticks(np.arange(len(sizes)), ticks, fontsize=8)
+        ax.set_xlabel("accuracy: fixed lr -> lr scaled with batch", fontsize=8)
         ax.set_ylabel("training time, 5 epochs (s)")
         ax.set_title("MNIST neural network: batch size vs cores")
         ax.legend(fontsize=8)

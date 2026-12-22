@@ -36,9 +36,13 @@ mod python {
     #[pymethods]
     impl PyLinearRegression {
         #[new]
-        #[pyo3(signature = (learning_rate=0.1, epochs=1000))]
-        fn new(learning_rate: f64, epochs: usize) -> Self {
-            Self { inner: linear_regression::LinearRegression::new(learning_rate, epochs) }
+        #[pyo3(signature = (learning_rate=0.1, epochs=1000, n_threads=0, track_loss=true))]
+        fn new(learning_rate: f64, epochs: usize, n_threads: usize, track_loss: bool) -> Self {
+            Self {
+                inner: linear_regression::LinearRegression::new(learning_rate, epochs)
+                    .with_threads(n_threads)
+                    .track_loss(track_loss),
+            }
         }
         fn fit(&mut self, x: PyReadonlyArray2<'_, f64>, y: PyReadonlyArray1<'_, f64>) {
             self.inner.fit(x.as_array(), y.as_array());
@@ -68,9 +72,13 @@ mod python {
     #[pymethods]
     impl PyLogisticRegression {
         #[new]
-        #[pyo3(signature = (learning_rate=0.1, epochs=1000))]
-        fn new(learning_rate: f64, epochs: usize) -> Self {
-            Self { inner: logistic_regression::LogisticRegression::new(learning_rate, epochs) }
+        #[pyo3(signature = (learning_rate=0.1, epochs=1000, n_threads=0, track_loss=true))]
+        fn new(learning_rate: f64, epochs: usize, n_threads: usize, track_loss: bool) -> Self {
+            Self {
+                inner: logistic_regression::LogisticRegression::new(learning_rate, epochs)
+                    .with_threads(n_threads)
+                    .track_loss(track_loss),
+            }
         }
         fn fit(&mut self, x: PyReadonlyArray2<'_, f64>, y: PyReadonlyArray1<'_, f64>) {
             self.inner.fit(x.as_array(), y.as_array());

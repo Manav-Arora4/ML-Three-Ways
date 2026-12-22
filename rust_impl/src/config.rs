@@ -37,6 +37,11 @@ impl Config {
         self.get(path).and_then(Value::as_f64).unwrap_or_else(|| panic!("config: missing number {path:?}"))
     }
 
+    /// A true/false setting, or `default` if it's missing.
+    pub fn bool_or(&self, path: &[&str], default: bool) -> bool {
+        self.get(path).and_then(Value::as_bool).unwrap_or(default)
+    }
+
     pub fn usize(&self, path: &[&str]) -> usize {
         self.get(path).and_then(Value::as_u64).unwrap_or_else(|| panic!("config: missing integer {path:?}")) as usize
     }

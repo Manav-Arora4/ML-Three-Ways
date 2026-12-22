@@ -30,10 +30,10 @@ fn main() {
     match model.as_str() {
         "decision_tree" => decision_tree::DecisionTree::new(5, 2).with_threads(threads).fit(x.view(), y.view()),
         "kmeans" => kmeans::KMeans::new(4, 300, 1e-4, threads).fit(x.view(), None),
-        "linear_regression" => linear_regression::LinearRegression::new(0.1, 100).fit(x.view(), y.view()),
+        "linear_regression" => linear_regression::LinearRegression::new(0.1, 100).with_threads(threads).fit(x.view(), y.view()),
         "logistic_regression" => {
             let yb = y.mapv(|v| if v >= 2.0 { 1.0 } else { 0.0 });
-            logistic_regression::LogisticRegression::new(0.1, 100).fit(x.view(), yb.view())
+            logistic_regression::LogisticRegression::new(0.1, 100).with_threads(threads).fit(x.view(), yb.view())
         }
         "neural_network" => neural_network::NeuralNetwork::new(vec![64], 0.1, 2, 256, threads).fit(x.view(), y.view(), None),
         other => panic!("unknown model {other}"),

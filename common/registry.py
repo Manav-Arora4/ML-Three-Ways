@@ -84,8 +84,10 @@ class Model:
         if v == "numpy":
             import numpy_impl as M
             return {
-                "linear_regression": lambda: M.LinearRegression(c["learning_rate"], c["epochs"]),
-                "logistic_regression": lambda: M.LogisticRegression(c["learning_rate"], c["epochs"]),
+                "linear_regression": lambda: M.LinearRegression(c["learning_rate"], c["epochs"],
+                                                                c.get("track_loss", True)),
+                "logistic_regression": lambda: M.LogisticRegression(c["learning_rate"], c["epochs"],
+                                                                    c.get("track_loss", True)),
                 "kmeans": lambda: M.KMeans(c["n_clusters"], c["max_iter"], c["tol"], cfg["seed"]),
                 "decision_tree": lambda: M.DecisionTree(c["max_depth"], c["min_samples_split"]),
                 "neural_network": lambda: M.NeuralNetwork(c["hidden_layers"], c["learning_rate"],
@@ -106,8 +108,10 @@ class Model:
             import ml_rust as R
             t = self.threads
             return {
-                "linear_regression": lambda: R.LinearRegression(c["learning_rate"], c["epochs"]),
-                "logistic_regression": lambda: R.LogisticRegression(c["learning_rate"], c["epochs"]),
+                "linear_regression": lambda: R.LinearRegression(c["learning_rate"], c["epochs"], t,
+                                                                c.get("track_loss", True)),
+                "logistic_regression": lambda: R.LogisticRegression(c["learning_rate"], c["epochs"], t,
+                                                                    c.get("track_loss", True)),
                 "kmeans": lambda: R.KMeans(c["n_clusters"], c["max_iter"], c["tol"], t),
                 "decision_tree": lambda: R.DecisionTree(c["max_depth"], c["min_samples_split"], t),
                 "neural_network": lambda: R.NeuralNetwork(list(c["hidden_layers"]), c["learning_rate"],

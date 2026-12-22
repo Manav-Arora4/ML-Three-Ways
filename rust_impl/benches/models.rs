@@ -20,6 +20,9 @@ fn bench(c: &mut Criterion) {
     c.bench_function("logistic_regression/10k", |b| {
         b.iter(|| logistic_regression::LogisticRegression::new(0.1, 100).fit(x.view(), y.view()))
     });
+    c.bench_function("logistic_regression/10k/no_loss", |b| {
+        b.iter(|| logistic_regression::LogisticRegression::new(0.1, 100).track_loss(false).fit(x.view(), y.view()))
+    });
     let mut g = c.benchmark_group("threads");
     for threads in [1usize, 0] {
         g.bench_with_input(BenchmarkId::new("kmeans/10k", threads), &threads, |b, &t| {

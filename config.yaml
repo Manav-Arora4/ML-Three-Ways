@@ -23,16 +23,22 @@ datasets:
     epochs: 5                 # benchmark only; 60k rows x 30 epochs x 3 versions is slow
     repeats: 3
     batch_sizes: [32, 128, 512]   # batch sweep: when do multiple cores pay off?
+    # Bigger batches mean fewer updates per epoch, so the sweep also scales the learning
+    # rate with the batch: lr * batch / 32 (the "linear scaling rule"), capped because
+    # 1.6 at batch 512 diverges.
+    max_learning_rate: 0.6
 
 linear_regression:
   dataset: housing
   learning_rate: 0.1
   epochs: 1000
+  track_loss: false   # benchmarks don't need a loss curve, and sklearn doesn't compute one
 
 logistic_regression:
   dataset: breast_cancer
   learning_rate: 0.1
   epochs: 1000
+  track_loss: false
 
 kmeans:
   dataset: blobs

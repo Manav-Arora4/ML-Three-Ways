@@ -3,9 +3,10 @@ import numpy as np
 
 
 class LinearRegression:
-    def __init__(self, learning_rate=0.1, epochs=1000):
+    def __init__(self, learning_rate=0.1, epochs=1000, track_loss=True):
         self.learning_rate = learning_rate
         self.epochs = epochs
+        self.track_loss = track_loss  # record the loss each epoch (only loss curves need it)
 
     def loss_and_grad(self, X, y, w, b):
         err = X @ w + b - y
@@ -19,7 +20,8 @@ class LinearRegression:
         self.loss_curve_ = []
         for _ in range(self.epochs):
             loss, gw, gb = self.loss_and_grad(X, y, self.weights, self.bias)
-            self.loss_curve_.append(loss)
+            if self.track_loss:
+                self.loss_curve_.append(loss)
             self.weights -= self.learning_rate * gw
             self.bias -= self.learning_rate * gb
         return self
