@@ -115,7 +115,7 @@ fn main() -> Result<(), String> {
             let d = load_dataset(&cfg, &ds_name)?;
             let r = time_it(
                 repeats,
-                || decision_tree::DecisionTree::new(depth, mss),
+                || decision_tree::DecisionTree::new(depth, mss).with_threads(threads),
                 |m| m.fit(d.x_train.view(), d.y_train.view()),
                 |m| accuracy(&m.predict(d.x_test.view()), d.y_test.view()),
             );

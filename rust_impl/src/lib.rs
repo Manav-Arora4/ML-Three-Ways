@@ -140,9 +140,9 @@ mod python {
     #[pymethods]
     impl PyDecisionTree {
         #[new]
-        #[pyo3(signature = (max_depth=5, min_samples_split=2))]
-        fn new(max_depth: usize, min_samples_split: usize) -> Self {
-            Self { inner: decision_tree::DecisionTree::new(max_depth, min_samples_split) }
+        #[pyo3(signature = (max_depth=5, min_samples_split=2, n_threads=0))]
+        fn new(max_depth: usize, min_samples_split: usize, n_threads: usize) -> Self {
+            Self { inner: decision_tree::DecisionTree::new(max_depth, min_samples_split).with_threads(n_threads) }
         }
         fn fit(&mut self, x: PyReadonlyArray2<'_, f64>, y: PyReadonlyArray1<'_, f64>) {
             self.inner.fit(x.as_array(), y.as_array());

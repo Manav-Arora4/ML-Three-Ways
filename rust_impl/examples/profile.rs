@@ -1,7 +1,7 @@
 //! Workload for profiling one Rust model on generated data (the Phase 5 scaling setup).
 //!
 //!   cargo flamegraph --example profile -- decision_tree 1000000
-//!   cargo run --release --example profile -- kmeans 1000000
+//!   cargo run --release --example profile -- kmeans 1000000 [threads, default 1, 0 = all]
 use std::time::Instant;
 
 use ml_rust::{decision_tree, kmeans, linear_regression, logistic_regression, neural_network};
@@ -12,6 +12,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let model = args.next().unwrap_or_else(|| "decision_tree".into());
     let n: usize = args.next().and_then(|v| v.parse().ok()).unwrap_or(1_000_000);
+    let threads: usize = args.next().and_then(|v| v.parse().ok()).unwrap_or(1);
     let d = 20;
     let mut rng = StdRng::seed_from_u64(42);
     let x = Array2::from_shape_fn((n, d), |_| rng.gen_range(-1.0..1.0));
@@ -27,15 +28,15 @@ fn main() {
 
     let t = Instant::now();
     match model.as_str() {
-        "decision_tree" => decision_tree::DecisionTree::new(5, 2).fit(x.view(), y.view()),
-        "kmeans" => kmeans::KMeans::new(4, 300, 1e-4, 1).fit(x.view(), None),
+        "decision_tree" => decision_tree::DecisionTree::new(5, 2).with_threads(threads).fit(x.view(), y.view()),
+        "kmeans" => kmeans::KMeans::new(4, 300, 1e-4, threads).fit(x.view(), None),
         "linear_regression" => linear_regression::LinearRegression::new(0.1, 100).fit(x.view(), y.view()),
         "logistic_regression" => {
             let yb = y.mapv(|v| if v >= 2.0 { 1.0 } else { 0.0 });
             logistic_regression::LogisticRegression::new(0.1, 100).fit(x.view(), yb.view())
         }
-        "neural_network" => neural_network::NeuralNetwork::new(vec![64], 0.1, 2, 256, 1).fit(x.view(), y.view(), None),
+        "neural_network" => neural_network::NeuralNetwork::new(vec![64], 0.1, 2, 256, threads).fit(x.view(), y.view(), None),
         other => panic!("unknown model {other}"),
     }
-    eprintln!("{model} n={n}: fit took {:.3}s", t.elapsed().as_secs_f64());
+    eprintln!("{model} n={n} threads={threads}: fit took {:.3}s", t.elapsed().as_secs_f64());
 }

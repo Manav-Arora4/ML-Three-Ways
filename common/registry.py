@@ -109,7 +109,7 @@ class Model:
                 "linear_regression": lambda: R.LinearRegression(c["learning_rate"], c["epochs"]),
                 "logistic_regression": lambda: R.LogisticRegression(c["learning_rate"], c["epochs"]),
                 "kmeans": lambda: R.KMeans(c["n_clusters"], c["max_iter"], c["tol"], t),
-                "decision_tree": lambda: R.DecisionTree(c["max_depth"], c["min_samples_split"]),
+                "decision_tree": lambda: R.DecisionTree(c["max_depth"], c["min_samples_split"], t),
                 "neural_network": lambda: R.NeuralNetwork(list(c["hidden_layers"]), c["learning_rate"],
                                                           c["epochs"], c["batch_size"], t),
             }[n]()

@@ -8,6 +8,7 @@ Experiments (column `experiment` in results.csv):
   main     real datasets: metric, median train/predict time, memory
   scaling  generated data at 1K..1M rows: median train time
   native   pure-Rust binary (ml_bench), run right after the same model's PyO3 runs
+  batch_sweep  MNIST neural network at several batch sizes: NumPy, Rust 1 core, Rust all cores
 Rust runs on 1 thread and on all cores (column `threads`).
 """
 import argparse
@@ -157,6 +158,26 @@ def run_mnist(cfg, writer):
     (OUT / "loss_curves_mnist.json").write_text(json.dumps(curves, indent=1))
 
 
+def run_batch_sweep(cfg, writer):
+    """Bigger batches give each thread more work per step, at the cost of fewer updates
+    per epoch (so accuracy after a fixed number of epochs can drop)."""
+    if not (ROOT / cfg["data_dir"] / "mnist_train.csv").exists():
+        return
+    m = cfg["datasets"]["mnist"]
+    X_tr, y_tr, X_te, y_te = load_dataset("mnist")
+    for bs in m["batch_sizes"]:
+        overrides = {"neural_network": {"epochs": m["epochs"], "batch_size": bs}}
+        for version, threads in [r for r in version_runs("neural_network") if r[0] != "sklearn"]:
+            tr, pr, metric, _ = time_model("neural_network", version, "mnist", threads, X_tr, y_tr,
+                                           X_te, y_te, m["repeats"], 0, overrides)
+            writer.writerow(dict(experiment="batch_sweep", model="neural_network", dataset=f"mnist_bs{bs}",
+                                 version=version, threads=threads_label(threads), n_rows=bs,
+                                 train_s=f"{tr:.6f}", predict_ms=f"{pr:.4f}", metric=f"{metric:.6f}",
+                                 tracemalloc_mb="", peak_rss_mb=""))
+            print(f"  batch={bs:<4d} {version:12s} t={threads_label(threads)!s:3s} "
+                  f"train={tr:.4f}s acc={metric:.4f}", flush=True)
+
+
 def scaling_data(kind, n, cfg):
     s, seed = cfg["scaling"], cfg["seed"]
     d = s["n_features"]
@@ -267,6 +288,8 @@ def main(argv=None):
         writer.writeheader()
         print("main experiment (real datasets):")
         run_main(cfg, writer)
+        print("MNIST batch-size sweep:")
+        run_batch_sweep(cfg, writer)
         if not args.skip_scaling:
             print("scaling experiment (generated data):")
             run_scaling(cfg, writer, args.max_size)

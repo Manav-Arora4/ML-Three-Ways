@@ -22,6 +22,7 @@ datasets:
     enabled: false
     epochs: 5                 # benchmark only; 60k rows x 30 epochs x 3 versions is slow
     repeats: 3
+    batch_sizes: [32, 128, 512]   # batch sweep: when do multiple cores pay off?
 
 linear_regression:
   dataset: housing

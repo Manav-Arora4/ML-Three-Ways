@@ -20,11 +20,13 @@ fn bench(c: &mut Criterion) {
     c.bench_function("logistic_regression/10k", |b| {
         b.iter(|| logistic_regression::LogisticRegression::new(0.1, 100).fit(x.view(), y.view()))
     });
-    c.bench_function("decision_tree/10k", |b| b.iter(|| decision_tree::DecisionTree::new(5, 2).fit(x.view(), y.view())));
     let mut g = c.benchmark_group("threads");
     for threads in [1usize, 0] {
         g.bench_with_input(BenchmarkId::new("kmeans/10k", threads), &threads, |b, &t| {
             b.iter(|| kmeans::KMeans::new(8, 50, 1e-4, t).fit(x.view(), None))
+        });
+        g.bench_with_input(BenchmarkId::new("decision_tree/10k", threads), &threads, |b, &t| {
+            b.iter(|| decision_tree::DecisionTree::new(5, 2).with_threads(t).fit(x.view(), y.view()))
         });
         g.bench_with_input(BenchmarkId::new("neural_network/10k", threads), &threads, |b, &t| {
             b.iter(|| neural_network::NeuralNetwork::new(vec![64], 0.1, 1, 256, t).fit(xm.view(), ym.view(), None))

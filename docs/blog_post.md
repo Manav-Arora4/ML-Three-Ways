@@ -37,21 +37,27 @@ kernel. NumPy hands the same operation to an optimised, multithreaded BLAS libra
 The fix was to stop thinking in matrix operations and do one pass over the rows: for each
 row, compute the prediction and add its contribution to the gradient straight away. That reads
 the data once per epoch instead of twice, in order, and the compiler vectorises the inner
-loop. Time dropped to 1.2 s — now faster than NumPy (1.4 s). The decision tree got the same
-treatment: sorting `(value, row)` pairs instead of row indices that point back into the
-matrix made it 1.5× faster.
+loop. That brought it level with NumPy. The decision tree got the same treatment: sorting
+`(value, row)` pairs instead of row indices that point back into the matrix made it 1.5×
+faster.
 
 The lesson: in "fast" languages, *how you touch memory* matters more than the language.
+And the algorithm matters more than either. My trees re-sorted every feature at every node.
+Sorting once at the root and keeping each node's rows in sorted order made the *NumPy* tree
+2× faster, enough to beat scikit-learn's at a million rows (13.1 s vs 17.1 s).
 
 ## 3. More cores made things slower — until the work was big enough
 
-The Rust K-Means and neural network can run on one core or all sixteen. At a million rows,
-sixteen threads made K-Means **3.3×** and the network **3.0×** faster. But on the small digits dataset (1,400 images,
-batches of 32), sixteen threads were *slower* than one: splitting a 32-row batch across
-threads costs more than the arithmetic it saves. On MNIST (60,000 images), with the same
-batch size, one core and sixteen took about the same time (1.5 s vs 1.4 s).
+The Rust K-Means, decision tree and neural network can run on one core or all sixteen. At
+a million rows, sixteen threads made K-Means **4×**, the tree **5×** and the network
+**3.6×** faster. But on the small digits dataset (1,400 images, batches of 32), sixteen
+threads were *slower* than one: splitting a 32-row batch across threads costs more than the
+arithmetic it saves. MNIST (60,000 images) was the same at batch 32. Raising the batch size
+fixed the speed (at batch 512, sixteen threads were 2.9× faster than one) but cost accuracy:
+over the same five epochs there are fewer weight updates, so accuracy fell from 97.1% to 92.3%.
 
-Parallelism has a fixed cost per task. It only pays when each task is big.
+Parallelism has a fixed cost per task. It only pays when each task is big, and making the
+tasks bigger can change the result.
 
 ## 4. My "Python is slow to call Rust" result was my laptop throttling
 
@@ -72,11 +78,11 @@ state.
 
 | Model | NumPy | scikit-learn | Rust, 1 core | Rust, 16 threads |
 |---|---|---|---|---|
-| Linear regression | 1.42 s | **0.30 s** | 1.19 s | 1.19 s |
-| Logistic regression | 9.88 s | **0.84 s** | 4.17 s | 4.31 s |
-| K-Means | 1.36 s | 0.26 s | 0.33 s | **0.10 s** |
-| Decision tree | 27.8 s | 21.4 s | **9.0 s** | 9.2 s |
-| Neural network | 1.25 s | 2.25 s | 1.21 s | **0.41 s** |
+| Linear regression | 1.42 s | **0.34 s** | 1.64 s | 1.56 s |
+| Logistic regression | 10.39 s | **0.88 s** | 4.78 s | 4.88 s |
+| K-Means | 1.40 s | 0.27 s | 0.44 s | **0.11 s** |
+| Decision tree | 13.06 s | 17.13 s | 5.99 s | **1.20 s** |
+| Neural network | 1.07 s | 1.95 s | 1.15 s | **0.32 s** |
 
 Where scikit-learn wins, it's using a smarter *algorithm* — a closed-form solution for linear
 regression, a quasi-Newton optimiser for logistic regression. Where everyone runs the same
