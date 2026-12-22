@@ -14,7 +14,7 @@ jobs:
   flamegraph:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -31,6 +31,9 @@ jobs:
 
       - name: Flame graphs
         working-directory: rust_impl
+        env:
+          # without frame pointers perf can't walk the stack and most samples show as [unknown]
+          RUSTFLAGS: "-C force-frame-pointers=yes"
         run: |
           for model in decision_tree logistic_regression neural_network; do
             cargo flamegraph --release --example profile -o ../flamegraph_${model}.svg -- ${model} ${{ inputs.rows }}

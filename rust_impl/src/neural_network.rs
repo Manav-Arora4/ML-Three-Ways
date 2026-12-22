@@ -50,10 +50,12 @@ fn softmax_rows(z: &mut Array2<f64>) {
     }
 }
 
+/// Output of every layer (not including the input, which is never copied).
 fn forward(x: ArrayView2<f64>, ws: &[Array2<f64>], bs: &[Array1<f64>]) -> Vec<Array2<f64>> {
-    let mut acts = vec![x.to_owned()];
+    let mut acts: Vec<Array2<f64>> = Vec::with_capacity(ws.len());
     for (l, (w, b)) in ws.iter().zip(bs).enumerate() {
-        let mut z = acts[l].dot(w) + b;
+        let input = if l == 0 { x } else { acts[l - 1].view() };
+        let mut z = input.dot(w) + b;
         if l == ws.len() - 1 {
             softmax_rows(&mut z);
         } else {
@@ -66,11 +68,11 @@ fn forward(x: ArrayView2<f64>, ws: &[Array2<f64>], bs: &[Array1<f64>]) -> Vec<Ar
 
 /// Gradients for rows `x` (a chunk of a batch); `denom` is the full batch size.
 fn chunk_grads(x: ArrayView2<f64>, y: &[usize], ws: &[Array2<f64>], bs: &[Array1<f64>], denom: f64) -> Grads {
-    let acts = forward(x, ws, bs);
-    let probs = acts.last().unwrap();
+    let mut acts = forward(x, ws, bs);
     let eps = f64::EPSILON;
-    let loss_sum: f64 = y.iter().enumerate().map(|(i, &c)| -probs[[i, c]].clamp(eps, 1.0 - eps).ln()).sum();
-    let mut delta = probs.clone();
+    // Take the softmax output instead of cloning it: it becomes the first delta.
+    let mut delta = acts.pop().unwrap();
+    let loss_sum: f64 = y.iter().enumerate().map(|(i, &c)| -delta[[i, c]].clamp(eps, 1.0 - eps).ln()).sum();
     for (i, &c) in y.iter().enumerate() {
         delta[[i, c]] -= 1.0;
     }
@@ -79,11 +81,13 @@ fn chunk_grads(x: ArrayView2<f64>, y: &[usize], ws: &[Array2<f64>], bs: &[Array1
     let mut dw = vec![Array2::zeros((0, 0)); n_layers];
     let mut db = vec![Array1::zeros(0); n_layers];
     for l in (0..n_layers).rev() {
-        dw[l] = acts[l].t().dot(&delta);
+        // input to layer l: the batch itself for l == 0, else the previous layer's output
+        let input = if l == 0 { x } else { acts[l - 1].view() };
+        dw[l] = input.t().dot(&delta);
         db[l] = delta.sum_axis(Axis(0));
         if l > 0 {
             let mut next = delta.dot(&ws[l].t());
-            next.zip_mut_with(&acts[l], |d, &a| {
+            next.zip_mut_with(&acts[l - 1], |d, &a| {
                 if a <= 0.0 {
                     *d = 0.0
                 }

@@ -41,7 +41,16 @@ impl LogisticRegression {
                 |z, t| {
                     let s = sigmoid(z); // one exp per row, shared by error and loss
                     let p = s.clamp(EPS, 1.0 - EPS);
-                    (s - t, -(t * p.ln() + (1.0 - t) * (1.0 - p).ln()))
+                    // The flame graph showed ln taking 41% of fit: with 0/1 labels one of
+                    // the two log terms is multiplied by zero, so skip it.
+                    let loss = if t == 1.0 {
+                        -p.ln()
+                    } else if t == 0.0 {
+                        -(1.0 - p).ln()
+                    } else {
+                        -(t * p.ln() + (1.0 - t) * (1.0 - p).ln())
+                    };
+                    (s - t, loss)
                 },
             );
             self.loss_curve.push(loss_sum / n);
