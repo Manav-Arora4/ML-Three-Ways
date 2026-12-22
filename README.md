@@ -163,9 +163,22 @@ Run with `cd rust_impl && cargo bench`. The HTML reports go to `rust_impl/target
 
 * **NumPy decision tree** (cProfile, 100K rows): 40% of the time is `argsort`, because every
   node re-sorts every feature. Sorting once at the root and partitioning would remove most of it.
-* **Rust**: flame graphs for the tree, logistic regression and the NN at 1M rows are made by
-  the [Profile workflow](.github/workflows/profile.yml) and saved in
-  [benchmarks/flamegraphs/](benchmarks/flamegraphs/).
+* **Rust** (`cargo flamegraph` on Linux, 1M rows, from the
+  [Profile workflow](.github/workflows/profile.yml); SVGs in
+  [benchmarks/flamegraphs/](benchmarks/flamegraphs/), open them in a browser):
+  * *Logistic regression*: 73% of `fit` is the per-row loss/gradient closure, mostly `ln`
+    (37%) and `exp` (16%). With 0/1 labels one of the two log terms is always multiplied by
+    zero, so it's now skipped: **~7% faster** (3.98 → 3.69 s).
+  * *Decision tree*: the sort is only 15% of `fit`. The rest is gathering one feature's values
+    for the node's rows, plus the Gini sweep. Copying X to feature-major order once per fit,
+    so each feature's values are contiguous, made it **~8% faster** (median of 5 interleaved
+    runs: 7.25 → 6.65 s).
+  * *Neural network*: matrix multiplies are 40%, the forward pass 24%, and the ReLU mask in
+    backprop 19%. Removing a copy of each input batch made no measurable difference.
+  * The first profile run had most samples as `[unknown]`. perf needs frame pointers to walk
+    the stack, so the workflow now builds with `-C force-frame-pointers=yes`.
+
+  These three changes came after the benchmark run above, so the tables don't include them.
 
 ![Training time](plots/train_time.png)
 ![Accuracy](plots/accuracy.png)

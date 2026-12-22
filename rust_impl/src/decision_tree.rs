@@ -41,10 +41,15 @@ impl DecisionTree {
         self.left.clear();
         self.right.clear();
         self.value.clear();
-        self.build(x, &labels, (0..x.nrows()).collect(), 0);
+        // Feature-major copy (one contiguous row per feature): the split search reads one
+        // feature for many rows, which in the row-major input jumps a whole row per value.
+        // The flame graph showed that gather, not the sort, dominating fit.
+        let xt = x.t().as_standard_layout().into_owned();
+        self.build(xt.view(), &labels, (0..x.nrows()).collect(), 0);
     }
 
-    fn build(&mut self, x: ArrayView2<f64>, y: &[usize], idx: Vec<usize>, depth: usize) -> usize {
+    /// `xt` is feature-major: xt[[feature, row]].
+    fn build(&mut self, xt: ArrayView2<f64>, y: &[usize], idx: Vec<usize>, depth: usize) -> usize {
         let node = self.feature.len();
         let mut counts = vec![0usize; self.n_classes];
         for &i in &idx {
@@ -60,20 +65,20 @@ impl DecisionTree {
         if depth >= self.max_depth || idx.len() < self.min_samples_split || pure {
             return node;
         }
-        let Some((f, t)) = self.best_split(x, y, &idx, &counts) else {
+        let Some((f, t)) = self.best_split(xt, y, &idx, &counts) else {
             return node;
         };
-        let (l_idx, r_idx): (Vec<usize>, Vec<usize>) = idx.into_iter().partition(|&i| x[[i, f]] <= t);
+        let (l_idx, r_idx): (Vec<usize>, Vec<usize>) = idx.into_iter().partition(|&i| xt[[f, i]] <= t);
         self.feature[node] = f;
         self.threshold[node] = t;
-        let l = self.build(x, y, l_idx, depth + 1);
-        let r = self.build(x, y, r_idx, depth + 1);
+        let l = self.build(xt, y, l_idx, depth + 1);
+        let r = self.build(xt, y, r_idx, depth + 1);
         self.left[node] = l;
         self.right[node] = r;
         node
     }
 
-    fn best_split(&self, x: ArrayView2<f64>, y: &[usize], idx: &[usize], total: &[usize]) -> Option<(usize, f64)> {
+    fn best_split(&self, xt: ArrayView2<f64>, y: &[usize], idx: &[usize], total: &[usize]) -> Option<(usize, f64)> {
         let n = idx.len();
         let nf = n as f64;
         let c = self.n_classes;
@@ -82,9 +87,10 @@ impl DecisionTree {
         // sorting row indices by looking up x[[row, f]] on every comparison.
         let mut order: Vec<(f64, usize)> = Vec::with_capacity(n);
         let mut left = vec![0f64; c];
-        for f in 0..x.ncols() {
+        for f in 0..xt.nrows() {
             order.clear();
-            order.extend(idx.iter().map(|&i| (x[[i, f]], i)));
+            let col = xt.row(f);
+            order.extend(idx.iter().map(|&i| (col[i], i)));
             order.sort_by(|a, b| a.0.partial_cmp(&b.0).expect("NaN in features")); // stable, like numpy
             left.iter_mut().for_each(|v| *v = 0.0);
             let mut feat_best = (f64::INFINITY, 0usize);
